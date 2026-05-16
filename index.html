@@ -2,31 +2,109 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Solar PV Designer</title>
+  <title>Solar PV Designer Pro</title>
   <style>
-    body { font-family: Arial; background:#0f172a; color:white; padding:20px; }
-    .container { max-width:500px; margin:auto; }
-    input, select, button { width:100%; padding:10px; margin:8px 0; border-radius:8px; border:none; }
-    button { background:#22c55e; color:black; font-weight:bold; cursor:pointer; }
-    .results { margin-top:20px; background:#1e293b; padding:15px; border-radius:10px; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #0f172a;
+      color: #fff;
+    }.container {
+  max-width: 900px;
+  margin: auto;
+  padding: 20px;
+}
+
+h1 {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+}
+
+@media (max-width: 700px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+input, select, button {
+  width: 100%;
+  padding: 12px;
+  border-radius: 10px;
+  border: none;
+  font-size: 16px;
+}
+
+button {
+  background: #22c55e;
+  font-weight: bold;
+  cursor: pointer;
+  margin-top: 10px;
+}
+
+.card {
+  background: #1e293b;
+  padding: 15px;
+  border-radius: 12px;
+  margin-top: 20px;
+}
+
+.section-title {
+  margin-bottom: 10px;
+  font-size: 18px;
+  font-weight: bold;
+}
+
+.result-item {
+  margin: 6px 0;
+}
+
   </style>
 </head>
 <body>
   <div class="container">
-    <h2>⚡ Solar PV Designer</h2><input type="number" id="load" placeholder="Daily Load (Wh)" />
-<input type="number" id="sun" placeholder="Sun Hours" />
+    <h1>⚡ Solar PV Designer</h1><div class="grid">
+  <input type="number" id="load" placeholder="Daily Load (Wh)" />
+  <input type="number" id="sun" placeholder="Sun Hours" />
 
-<select id="voltage">
-  <option value="12">12V</option>
-  <option value="24">24V</option>
-  <option value="48">48V</option>
-</select>
+  <select id="voltage">
+    <option value="12">12V</option>
+    <option value="24">24V</option>
+    <option value="48">48V</option>
+  </select>
 
-<input type="number" id="days" placeholder="Days of Autonomy" value="2" />
+  <input type="number" id="days" value="2" placeholder="Days of Autonomy" />
+</div>
 
-<button onclick="calculate()">Calculate</button>
+<button onclick="calculate()">Calculate System</button>
 
-<div class="results" id="results" style="display:none;"></div>
+<div id="results" style="display:none;">
+  <div class="card">
+    <div class="section-title">System Size</div>
+    <div id="systemResults"></div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">Electrical Sizing</div>
+    <div id="electricalResults"></div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">Installation Materials</div>
+    <div id="materials"></div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">Connection Guide</div>
+    <div id="connection"></div>
+  </div>
+</div>
 
   </div>  <script>
     function calculate() {
@@ -36,18 +114,22 @@
       const days = parseFloat(document.getElementById('days').value);
 
       if (!load || !sun || !voltage || !days) {
-        alert("Please fill all fields");
+        alert("Fill all fields");
         return;
       }
 
+      // Core Calculations
       const panelPower = load / (sun * 0.75);
-      const batteryAh = (load * days) / (voltage * 0.8);
-      const inverter = load * 1.25;
+      const batteryWh = load * days;
+      const batteryKWh = batteryWh / 1000;
 
-      // Extra Features
-      const panelSize = 400; // assumed panel
+      const inverterW = load * 1.25;
+      const inverterKVA = inverterW / 1000;
+
+      const panelSize = 400;
       const numPanels = Math.ceil(panelPower / panelSize);
 
+      // Electrical
       const current = panelPower / voltage;
       const breaker = current * 1.25;
 
@@ -57,22 +139,44 @@
       else if (current < 40) cable = "6mm²";
       else cable = "10mm²";
 
+      // Display Results
       document.getElementById('results').style.display = 'block';
-      document.getElementById('results').innerHTML = `
-        <h3>Results</h3>
-        <p>🔆 Panel Power: ${Math.ceil(panelPower)} W</p>
-        <p>📦 Panels Needed: ${numPanels} (400W each)</p>
-        <p>🔋 Battery Capacity: ${Math.ceil(batteryAh)} Ah</p>
-        <p>⚡ Inverter Size: ${Math.ceil(inverter)} W</p>
-        <hr/>
-        <h4>Electrical Sizing</h4>
-        <p>Current: ${current.toFixed(2)} A</p>
-        <p>Breaker Size: ${breaker.toFixed(2)} A</p>
-        <p>Cable Size: ${cable}</p>
-        <hr/>
-        <h4>Connection Guide</h4>
-        <p>Connect panels in series/parallel to match ${voltage}V system.</p>
-        <p>Connect battery bank to inverter, then to load.</p>
+
+      document.getElementById('systemResults').innerHTML = `
+        <div class="result-item">🔆 Panel Size: ${Math.ceil(panelPower)} W</div>
+        <div class="result-item">📦 Panels Needed: ${numPanels} (400W)</div>
+        <div class="result-item">🔋 Battery: ${batteryKWh.toFixed(2)} kWh</div>
+        <div class="result-item">⚡ Inverter: ${inverterKVA.toFixed(2)} kVA</div>
+      `;
+
+      document.getElementById('electricalResults').innerHTML = `
+        <div class="result-item">Current: ${current.toFixed(2)} A</div>
+        <div class="result-item">Breaker: ${breaker.toFixed(2)} A</div>
+        <div class="result-item">Cable: ${cable}</div>
+      `;
+
+      document.getElementById('materials').innerHTML = `
+        <strong>DC Side:</strong><br>
+        - Solar Panels (${numPanels})<br>
+        - DC Combiner Box<br>
+        - DC Isolator<br>
+        - Battery Bank (${batteryKWh.toFixed(2)} kWh)<br>
+        - Battery DC Breaker<br><br>
+
+        <strong>AC Side:</strong><br>
+        - Inverter (${inverterKVA.toFixed(2)} kVA)<br>
+        - AC Distribution Board<br>
+        - AC Breaker<br>
+        - Changeover Switch<br><br>
+
+        <strong>Others:</strong><br>
+        - Mounting Structure<br>
+        - Cables (${cable})<br>
+        - MC4 Connectors
+      `;
+
+      document.getElementById('connection').innerHTML = `
+        Panels → DC Combiner → Charge Controller → Battery → Inverter → AC DB → Load
       `;
     }
   </script></body>
